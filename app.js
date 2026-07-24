@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const VEHICLE_DATABASE = {
     'TS09EA1234': {
       plate: 'TS09EA1234',
-      owner: 'Sai Prakash N',
+      owner: 'Reddy Kiranmayi',
       driver: 'Rajesh Kumar',
       type: 'Electric Sedan (Tesla Model 3)',
       gpsId: 'ESP32_TELANGANA_01',

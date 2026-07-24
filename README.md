@@ -141,6 +141,6 @@ python app.py
 
 ## 👨‍🎓 Final Year Engineering Project Credits
 
-- **Developer**: Sai Prakash N
+- **Developer**: Reddy Kiranmayi
 - **Domain**: Artificial Intelligence, Computer Vision, IoT & Web Engineering
 - **Institution**: Department of Computer Science & Engineering / ECE
