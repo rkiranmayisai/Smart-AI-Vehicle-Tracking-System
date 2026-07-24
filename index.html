@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUTONAV AI | Registered Vehicle Tracking & ANPR Intelligence System</title>
+  <meta name="description" content="Registered vehicle GPS tracking, ANPR license plate recognition, QR code fleet verification, and AI stolen vehicle threat detection.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS for Live Tracking Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+  <!-- Custom Design System Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header Bar -->
+  <header class="top-navbar">
+    <div class="brand-logo">
+      <div class="pulse-dot"></div>
+      <i class="fa-solid fa-satellite-dish"></i>
+      <span>AUTONAV <span style="font-weight: 400; color: var(--accent-cyan);">AI</span></span>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab-btn active" data-tab="tab-map" role="tab">
+        <i class="fa-solid fa-map-location-dot"></i> Live Map
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-anpr" role="tab">
+        <i class="fa-solid fa-camera-retro"></i> ANPR Plate Reader
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-safety" role="tab">
+        <i class="fa-solid fa-user-shield"></i> AI Safety & Vision
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-geofence" role="tab">
+        <i class="fa-solid fa-draw-polygon"></i> Geofencing
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-obd" role="tab">
+        <i class="fa-solid fa-microchip"></i> OBD-II Health
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-analytics" role="tab">
+        <i class="fa-solid fa-chart-line"></i> Analytics & Eco
+      </button>
+      <button class="nav-tab-btn" data-tab="tab-trips" role="tab">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Summaries
+      </button>
+    </nav>
+
+    <!-- Right Actions: Voice, Engine Lock, SOS -->
+    <div class="top-actions">
+      <!-- Voice Assistant -->
+      <div class="voice-search-box">
+        <button class="mic-icon-btn" id="voice-assistant-btn" title="Click to ask AI assistant">
+          <i class="fa-solid fa-microphone"></i>
+        </button>
+        <input type="text" id="voice-input" placeholder="Ask AI: 'Where is TS09EA1234?'">
+      </div>
+
+      <!-- Remote Lock Toggle -->
+      <button class="lock-btn" id="remote-lock-trigger">
+        <i class="fa-solid fa-lock" id="lock-icon"></i>
+        <span id="lock-text">Remote Lock</span>
+      </button>
+
+      <!-- Emergency SOS -->
+      <button class="sos-btn" id="sos-trigger">
+        <i class="fa-solid fa-triangle-exclamation"></i> SOS
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="dashboard-container">
+
+    <!-- Vehicle Registration Search & Selector Bar -->
+    <section class="glass-card vehicle-selector-bar">
+      <!-- Registered Number Search -->
+      <div class="reg-search-box">
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--accent-cyan);"></i>
+        <input type="text" id="reg-search-input" placeholder="AP39AB1234" value="TS09EA1234" maxlength="12">
+        <button class="reg-search-btn" id="btn-search-reg">
+          <i class="fa-solid fa-crosshairs"></i> Track Vehicle
+        </button>
+      </div>
+
+      <!-- Quick Select Registered Fleet Chips -->
+      <div style="display: flex; align-items: center; gap: 0.75rem; overflow-x: auto;">
+        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">REGISTERED:</span>
+        <div class="vehicle-chips" id="reg-chips-container">
+          <div class="chip active" data-plate="TS09EA1234">
+            <div class="chip-status active"></div>
+            <span><strong>TS09EA1234</strong> (Tesla Model 3)</span>
+          </div>
+          <div class="chip" data-plate="AP39AB1234">
+            <div class="chip-status active"></div>
+            <span><strong>AP39AB1234</strong> (Volvo Truck)</span>
+          </div>
+          <div class="chip" data-plate="TS07FH5678">
+            <div class="chip-status alert"></div>
+            <span><strong>TS07FH5678</strong> (Delivery Van - Warning)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons: QR Code & Stolen Toggle -->
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="nav-tab-btn" id="btn-show-qr" style="background: rgba(139, 92, 246, 0.15); border: 1px solid var(--accent-purple); color: var(--accent-purple);">
+          <i class="fa-solid fa-qrcode"></i> QR Tag
+        </button>
+        <button class="nav-tab-btn" id="btn-report-stolen" style="background: rgba(244, 63, 94, 0.15); border: 1px solid var(--accent-rose); color: var(--accent-rose);">
+          <i class="fa-solid fa-shield-virus"></i> Report Stolen
+        </button>
+      </div>
+    </section>
+
+    <!-- Stolen Vehicle Threat Alert Banner -->
+    <div class="stolen-threat-banner" id="stolen-alert-banner">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.5rem; color: #fff;"></i>
+        <div>
+          <div style="font-size: 1.05rem; font-weight: 800; text-transform: uppercase;">🚨 CRITICAL THREAT: STOLEN VEHICLE ALERT DISPATCHED</div>
+          <div style="font-size: 0.85rem; font-weight: 400; opacity: 0.9;">
+            Vehicle <span id="stolen-plate-tag">TS07FH5678</span> marked as STOLEN. Police dispatch & remote engine kill command sent to ESP32 Gateway!
+          </div>
+        </div>
+      </div>
+      <button class="chip active" id="btn-clear-stolen" style="background: #fff; color: var(--accent-rose); border: none; font-weight: 700;">
+        Clear Stolen Status
+      </button>
+    </div>
+
+
+    <!-- ================= TAB 1: LIVE MAP & TELEMATICS ================= -->
+    <section id="tab-map" class="tab-content active">
+      <div class="map-view-grid">
+        <!-- Interactive Leaflet Map -->
+        <div class="glass-card" style="padding: 0.5rem; position: relative;">
+          <div id="leaflet-map"></div>
+          
+          <!-- Map Overlay Controls -->
+          <div style="position: absolute; top: 1.5rem; right: 1.5rem; z-index: 1000; display: flex; flex-direction: column; gap: 0.5rem;">
+            <button class="chip active" id="btn-toggle-traffic" style="background: rgba(17, 24, 39, 0.9); backdrop-filter: blur(8px);">
+              <i class="fa-solid fa-traffic-light"></i> Traffic Overlay
+            </button>
+            <button class="chip" id="btn-toggle-geofences" style="background: rgba(17, 24, 39, 0.9); backdrop-filter: blur(8px);">
+              <i class="fa-solid fa-layer-group"></i> Geofence Zones
+            </button>
+          </div>
+        </div>
+
+        <!-- Telemetry Sidebar -->
+        <div class="map-sidebar">
+          
+          <!-- Vehicle Registered Details Card -->
+          <div class="glass-card" style="padding: 1.25rem; border-left: 4px solid var(--accent-cyan);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+              <div>
+                <span class="stat-label">VEHICLE REGISTRATION</span>
+                <div style="font-size: 1.3rem; font-weight: 800; color: var(--accent-cyan); font-family: var(--font-mono);" id="card-reg-no">TS09EA1234</div>
+              </div>
+              <span class="chip active" id="card-reg-status" style="font-size: 0.75rem;">REGISTERED & ACTIVE</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.85rem;">
+              <div><span style="color: var(--text-muted);">OWNER:</span> <br><strong id="card-owner-name">Sai Prakash N</strong></div>
+              <div><span style="color: var(--text-muted);">DRIVER:</span> <br><strong id="card-driver-name">Rajesh Kumar</strong></div>
+              <div><span style="color: var(--text-muted);">GPS DEVICE ID:</span> <br><strong id="card-gps-id" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-indigo);">ESP32_TELANGANA_01</strong></div>
+              <div><span style="color: var(--text-muted);">VEHICLE TYPE:</span> <br><strong id="card-veh-type">Electric Sedan</strong></div>
+            </div>
+          </div>
+
+          <!-- Speedometer & Fuel -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="glass-card stat-card" style="flex-direction: column; align-items: flex-start;">
+              <div class="stat-label">CURRENT SPEED</div>
+              <div class="stat-val"><span id="live-speed">64</span> <span style="font-size: 0.9rem; color: var(--text-muted);">km/h</span></div>
+            </div>
+            <div class="glass-card stat-card" style="flex-direction: column; align-items: flex-start;">
+              <div class="stat-label">FUEL / BATTERY</div>
+              <div class="stat-val" style="color: var(--accent-emerald);"><span id="live-fuel">78</span>%</div>
+            </div>
+          </div>
+
+          <!-- Driver Safety Index -->
+          <div class="glass-card stat-card">
+            <div>
+              <div class="stat-label">DRIVER SAFETY SCORE</div>
+              <div class="stat-val" style="color: var(--accent-emerald);"><span id="live-safety-score">94</span>/100</div>
+            </div>
+            <div class="stat-icon emerald"><i class="fa-solid fa-shield-halved"></i></div>
+          </div>
+
+          <!-- Live Event Feed -->
+          <div class="glass-card" style="padding: 1.25rem; flex: 1; display: flex; flex-direction: column;">
+            <div class="stat-label" style="margin-bottom: 0.75rem;">REAL-TIME TELEMETRY LOGS</div>
+            <div id="telemetry-log-stream" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; max-height: 160px;">
+              <div><span style="color: var(--accent-emerald);">[10:42:01]</span> GPS Synced: TS09EA1234 (17.4435, 78.3772) Telangana</div>
+              <div><span style="color: var(--accent-cyan);">[10:42:05]</span> Database Check: Vehicle Registered</div>
+              <div><span style="color: var(--accent-indigo);">[10:42:12]</span> Geofence Check: Passed (HITEC City Tech Hub)</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 2: ANPR LICENSE PLATE READER ================= -->
+    <section id="tab-anpr" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <div>
+          <h2 style="font-size: 1.4rem;"><i class="fa-solid fa-camera-retro" style="color: var(--accent-cyan);"></i> License Plate Recognition (ANPR Simulator)</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Gate & toll booth camera vision pipeline using YOLOv8 + OpenCV OCR.</p>
+        </div>
+        <span class="chip active"><i class="fa-solid fa-microchip"></i> Real-time OCR Inference Engine</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem;">
+        
+        <!-- ANPR Video Bounding Box Feed -->
+        <div class="glass-card" style="padding: 1.25rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem;">Gate Entry Camera #01 (Telangana Tech Depot)</h3>
+          
+          <div class="anpr-box">
+            <img src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?q=80&w=800" alt="Vehicle Front Camera" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.7;">
+            
+            <div class="anpr-bounding-box">
+              <div class="anpr-plate-badge" id="anpr-detected-plate">TS09EA1234</div>
+            </div>
+
+            <div style="position: absolute; top: 1rem; left: 1rem; background: rgba(0,0,0,0.8); padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--accent-emerald);">
+              <span class="pulse-dot"></span> <strong>ANPR SCANNER ACTIVE</strong> (YOLOv8 Plate Model)
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+            <button class="nav-tab-btn active" id="btn-scan-ts09">
+              <i class="fa-solid fa-camera"></i> Scan TS09EA1234
+            </button>
+            <button class="nav-tab-btn" id="btn-scan-ap39" style="background: rgba(6, 182, 212, 0.15); border: 1px solid var(--accent-cyan); color: var(--accent-cyan);">
+              <i class="fa-solid fa-truck"></i> Scan AP39AB1234
+            </button>
+            <button class="nav-tab-btn" id="btn-scan-unreg" style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-amber); color: var(--accent-amber);">
+              <i class="fa-solid fa-ban"></i> Scan Unregistered (KA01XX9999)
+            </button>
+          </div>
+        </div>
+
+        <!-- ANPR Match Result Card -->
+        <div class="glass-card" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h3 style="font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-database" style="color: var(--accent-indigo);"></i> Database Verification Match</h3>
+
+            <div id="anpr-result-box" style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--accent-emerald); padding: 1.25rem; border-radius: 12px; margin-bottom: 1.25rem;">
+              <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">MATCH FOUND IN REGISTRY</div>
+              <div style="font-size: 1.6rem; font-weight: 800; color: var(--accent-emerald); font-family: var(--font-mono); margin: 0.25rem 0;" id="anpr-match-plate">TS09EA1234</div>
+              <div style="font-size: 0.85rem; color: var(--text-secondary);" id="anpr-match-desc">
+                Owner: <strong>Sai Prakash N</strong> | Type: <strong>Electric Sedan</strong><br>
+                GPS Device ID: <strong>ESP32_TELANGANA_01</strong>
+              </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 10px; font-size: 0.85rem;">
+              <div style="font-weight: 600; color: var(--accent-cyan); margin-bottom: 0.25rem;"><i class="fa-solid fa-bolt"></i> Auto Telemetry Link</div>
+              Plate recognized with <strong>98.4% Confidence</strong>. Live GPS tracking stream attached automatically.
+            </div>
+          </div>
+
+          <button class="sos-btn" id="btn-anpr-track-now" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo)); box-shadow: var(--shadow-glow-cyan); width: 100%; justify-content: center;">
+            <i class="fa-solid fa-map-location-dot"></i> View Live Location on Map
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 3: AI DRIVER SAFETY & VISION ================= -->
+    <section id="tab-safety" class="tab-content">
+      <div class="safety-grid">
+        
+        <!-- Live AI Camera Stream Simulation -->
+        <div class="glass-card" style="padding: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+              <i class="fa-solid fa-eye" style="color: var(--accent-cyan);"></i> Edge AI Cabin Camera Monitor
+            </h3>
+            <span class="chip active" style="font-size: 0.75rem;"><i class="fa-solid fa-video"></i> MediaPipe / YOLO v8</span>
+          </div>
+
+          <!-- Simulated Video Canvas Container -->
+          <div class="camera-feed-box">
+            <canvas id="drowsiness-canvas" width="640" height="380" class="face-mesh-canvas"></canvas>
+            
+            <div class="camera-overlay">
+              <span class="pulse-dot" id="cam-status-dot"></span>
+              <span id="cam-status-text">Monitoring Eye Aspect Ratio (EAR) & Yawn Metrics</span>
+            </div>
+
+            <div style="position: absolute; bottom: 1rem; right: 1.5rem; background: rgba(0,0,0,0.8); padding: 0.5rem 1rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.8rem;">
+              EAR: <span id="val-ear" style="color: var(--accent-emerald); font-weight: bold;">0.34</span> | 
+              MAR: <span id="val-mar" style="color: var(--accent-cyan); font-weight: bold;">0.12</span>
+            </div>
+          </div>
+
+          <!-- Simulation Trigger Buttons -->
+          <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+            <button class="nav-tab-btn" id="btn-sim-drowsy" style="background: rgba(244, 63, 94, 0.2); border: 1px solid var(--accent-rose); color: var(--accent-rose);">
+              <i class="fa-solid fa-bed"></i> Simulate Driver Drowsiness / Micro-sleep
+            </button>
+            <button class="nav-tab-btn" id="btn-sim-phone" style="background: rgba(245, 158, 11, 0.2); border: 1px solid var(--accent-amber); color: var(--accent-amber);">
+              <i class="fa-solid fa-mobile-screen"></i> Simulate Mobile Distraction
+            </button>
+            <button class="nav-tab-btn" id="btn-sim-normal" style="background: rgba(16, 185, 129, 0.2); border: 1px solid var(--accent-emerald); color: var(--accent-emerald);">
+              <i class="fa-solid fa-circle-check"></i> Reset to Alert State
+            </button>
+          </div>
+        </div>
+
+        <!-- Driver Behavior & Safety Score Panel -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          
+          <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+            <h4 style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase;">Real-Time Driver Safety Index</h4>
+            
+            <div class="safety-score-circle">
+              <div class="safety-score-num" id="big-safety-score" style="color: var(--accent-emerald);">94</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">EXCELLENT</div>
+            </div>
+
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+              Calculated using g-force vectors, eye closure duration, overspeeding frequency, and cornering stability.
+            </p>
+          </div>
+
+          <!-- Event Breakdown Counters -->
+          <div class="glass-card" style="padding: 1.25rem;">
+            <h4 style="font-size: 0.9rem; margin-bottom: 1rem;">TODAY'S DRIVING HARSH EVENTS</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div style="background: rgba(255,255,255,0.03); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">HARSH BRAKING</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--accent-rose);" id="cnt-braking">0</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.03); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">RAPID ACCELERATION</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--accent-amber);" id="cnt-accel">1</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.03); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">SHARP CORNERING</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--accent-cyan);" id="cnt-turns">0</div>
+              </div>
+              <div style="background: rgba(255,255,255,0.03); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border-color);">
+                <div style="font-size: 0.75rem; color: var(--text-muted);">PHONE DISTRACTIONS</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--accent-indigo);" id="cnt-phone">0</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 4: SMART GEOFENCING ================= -->
+    <section id="tab-geofence" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <div>
+          <h2 style="font-size: 1.4rem;">Smart Multi-Zone Geofencing</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Automated boundary crossing alerts and entry/exit security logging.</p>
+        </div>
+        <button class="nav-tab-btn active" id="btn-add-zone"><i class="fa-solid fa-plus"></i> Create New Geofence Zone</button>
+      </div>
+
+      <div class="geofence-list">
+        
+        <div class="glass-card geofence-card active">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">HITEC City Tech Hub Zone (Telangana)</h3>
+              <span style="font-size: 0.75rem; color: var(--accent-emerald); font-weight: 600;"><i class="fa-solid fa-location-dot"></i> VEHICLE INSIDE ZONE</span>
+            </div>
+            <span class="chip active" style="font-size: 0.7rem;">Radius: 600m</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 1rem 0;">Primary workplace depot boundary. Speed limit enforced: 30 km/h.</p>
+          <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+            <span>Entered: Today 09:14 AM</span>
+            <span>Alerts: Enabled</span>
+          </div>
+        </div>
+
+        <div class="glass-card geofence-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">Gachibowli Education Zone</h3>
+              <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;"><i class="fa-solid fa-circle-notch"></i> OUTSIDE ZONE</span>
+            </div>
+            <span class="chip" style="font-size: 0.7rem;">Radius: 450m</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 1rem 0;">Strict speed reduction zone (Max 25 km/h). Acoustic horn warning.</p>
+          <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+            <span>Last Exit: Yesterday 05:40 PM</span>
+            <span>Alerts: Enabled</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 5: OBD-II DIAGNOSTICS ================= -->
+    <section id="tab-obd" class="tab-content">
+      <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.4rem;">OBD-II Vehicle Health & Predictive Maintenance</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time engine CAN bus telematics & machine learning failure forecasts.</p>
+      </div>
+
+      <div class="obd-grid">
+        
+        <!-- Engine Temp -->
+        <div class="glass-card gauge-meter-box">
+          <i class="fa-solid fa-temperature-high" style="font-size: 2rem; color: var(--accent-cyan); margin-bottom: 0.5rem;"></i>
+          <div class="stat-label">COOLANT TEMPERATURE</div>
+          <div style="font-size: 2.25rem; font-weight: 800; margin: 0.5rem 0;" id="val-obd-temp">88°C</div>
+          <div style="font-size: 0.8rem; color: var(--accent-emerald);">Optimal Operating Range (85 - 95°C)</div>
+          <div class="gauge-bar-bg"><div class="gauge-bar-fill" style="width: 48%;"></div></div>
+        </div>
+
+        <!-- Engine RPM -->
+        <div class="glass-card gauge-meter-box">
+          <i class="fa-solid fa-tachometer-alt" style="font-size: 2rem; color: var(--accent-indigo); margin-bottom: 0.5rem;"></i>
+          <div class="stat-label">ENGINE RPM</div>
+          <div style="font-size: 2.25rem; font-weight: 800; margin: 0.5rem 0;" id="val-obd-rpm">2,420</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);">Idle: 800 | Redline: 6,500</div>
+          <div class="gauge-bar-bg"><div class="gauge-bar-fill" style="width: 38%; background: linear-gradient(90deg, var(--accent-indigo), var(--accent-purple));"></div></div>
+        </div>
+
+        <!-- Battery Health -->
+        <div class="glass-card gauge-meter-box">
+          <i class="fa-solid fa-car-battery" style="font-size: 2rem; color: var(--accent-emerald); margin-bottom: 0.5rem;"></i>
+          <div class="stat-label">BATTERY VOLTAGE</div>
+          <div style="font-size: 2.25rem; font-weight: 800; margin: 0.5rem 0;" id="val-obd-batt">13.8V</div>
+          <div style="font-size: 0.8rem; color: var(--accent-emerald);">Alternator Charging Normal</div>
+          <div class="gauge-bar-bg"><div class="gauge-bar-fill" style="width: 85%; background: var(--accent-emerald);"></div></div>
+        </div>
+
+      </div>
+
+      <!-- 4-Wheel Tire Pressure & AI Predictive Report -->
+      <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; margin-top: 1.5rem;">
+        
+        <!-- Tire Pressure -->
+        <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+          <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">TIRE PRESSURE MONITORING (TPMS)</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">Recommended: 32 - 35 PSI</p>
+
+          <div class="tire-layout">
+            <div class="tire-box ok">FL<br><strong>33 PSI</strong></div>
+            <div class="tire-box ok">FR<br><strong>34 PSI</strong></div>
+            <div class="tire-box ok">RL<br><strong>32 PSI</strong></div>
+            <div class="tire-box low">RR<br><strong>28 PSI</strong></div>
+          </div>
+
+          <span style="font-size: 0.8rem; color: var(--accent-rose);"><i class="fa-solid fa-triangle-exclamation"></i> Warning: Rear Right Tire pressure is low!</span>
+        </div>
+
+        <!-- Predictive AI Maintenance Forecast -->
+        <div class="glass-card" style="padding: 1.5rem;">
+          <h3 style="font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--accent-purple);"></i> AI Predictive Servicing Forecast
+          </h3>
+
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 10px; border-left: 4px solid var(--accent-emerald);">
+              <div style="font-weight: 600; font-size: 0.95rem;">Brake Pad Degradation Model</div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">Est. Remaining Life: <strong>12,400 km</strong>. Wear pattern within normal thresholds.</p>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 10px; border-left: 4px solid var(--accent-amber);">
+              <div style="font-weight: 600; font-size: 0.95rem;">Engine Oil & Filter Service</div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">Upcoming in <strong>650 km</strong>. Recommended booking maintenance before next long trip.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 6: ANALYTICS & ECO RATINGS ================= -->
+    <section id="tab-analytics" class="tab-content">
+      <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.4rem;">Analytics & Eco-Driving Intelligence</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Historical speed telemetry, fuel efficiency ratings, and carbon footprint tracking.</p>
+      </div>
+
+      <div class="charts-grid">
+        <!-- Speed & Fuel Graph -->
+        <div class="glass-card" style="padding: 1.25rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem;">Speed vs Fuel Consumption (Today)</h3>
+          <canvas id="speedChart" height="220"></canvas>
+        </div>
+
+        <!-- Eco Driving & CO2 Emissions -->
+        <div class="glass-card" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h3 style="font-size: 1rem; margin-bottom: 1rem;">Eco-Driving & Carbon Emissions</h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center;">
+              <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 1.25rem; border-radius: 12px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted);">ECO-EFFICIENCY SCORE</div>
+                <div style="font-size: 2.5rem; font-weight: 800; color: var(--accent-emerald);">91<span style="font-size: 1rem;">/100</span></div>
+              </div>
+              
+              <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); padding: 1.25rem; border-radius: 12px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted);">ESTIMATED CO₂ EMITTED</div>
+                <div style="font-size: 2.5rem; font-weight: 800; color: var(--accent-cyan);">6.2 <span style="font-size: 1rem;">kg</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ================= TAB 7: AI TRIP SUMMARIES ================= -->
+    <section id="tab-trips" class="tab-content">
+      <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.4rem;">AI Natural Language Trip Summarizer</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Automated AI narrative generation for daily fleet journeys and risk profiling.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- Today's AI Summary Card -->
+        <div class="glass-card" style="padding: 1.5rem; border-top: 4px solid var(--accent-indigo);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.1rem;"><i class="fa-solid fa-sparkles" style="color: var(--accent-indigo);"></i> Today's Automated AI Summary</h3>
+            <span class="chip active" style="font-size: 0.75rem;" id="summary-plate-tag">TS09EA1234</span>
+          </div>
+
+          <div style="background: rgba(0,0,0,0.3); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border-color); font-size: 0.95rem; line-height: 1.6; color: var(--text-primary);" id="ai-summary-text-box">
+            "Today's trip covered <strong>38 km</strong> in <strong>55 minutes</strong>. Maximum speed achieved was <strong>72 km/h</strong>. Two harsh braking events were recorded near Cyber Towers junction. Driver eye vigilance remained high (Average EAR 0.34). Fuel efficiency was optimal at <strong>14.2 km/L</strong>."
+          </div>
+
+          <div style="margin-top: 1.25rem; display: flex; gap: 1rem;">
+            <button class="nav-tab-btn" id="btn-speak-summary" style="background: rgba(99, 102, 241, 0.2); border: 1px solid var(--accent-indigo); color: var(--accent-indigo);">
+              <i class="fa-solid fa-volume-high"></i> Read Summary Aloud (Voice AI)
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Voice Assistant Response Log -->
+        <div class="glass-card" style="padding: 1.5rem;">
+          <h3 style="font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-comments" style="color: var(--accent-cyan);"></i> AI Voice Assistant Interactions</h3>
+          
+          <div id="ai-chat-log" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 250px; overflow-y: auto;">
+            <div style="background: rgba(255,255,255,0.03); padding: 0.75rem; border-radius: 8px;">
+              <span style="color: var(--accent-cyan); font-weight: 600; font-size: 0.8rem;">User:</span> "Where is TS09EA1234?"<br>
+              <span style="color: var(--text-secondary); font-size: 0.85rem;"><strong>AI Bot:</strong> Vehicle TS09EA1234 is currently at Cyber Towers, HITEC City, Telangana, moving at 64 km/h.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ================= MODAL: QR CODE FLEET VERIFICATION ================= -->
+  <div class="modal-overlay" id="modal-qr-code">
+    <div class="glass-card modal-content" style="text-align: center;">
+      <button class="modal-close-btn" id="close-qr-modal">&times;</button>
+      
+      <i class="fa-solid fa-qrcode" style="font-size: 2.5rem; color: var(--accent-purple); margin-bottom: 0.5rem;"></i>
+      <h2 style="font-size: 1.3rem; margin-bottom: 0.25rem;">Encrypted Fleet QR Tag</h2>
+      <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1.25rem;">Scan with any mobile camera to view live vehicle health & license verification.</p>
+
+      <div style="background: #ffffff; padding: 1.25rem; border-radius: 16px; width: 200px; margin: 0 auto 1.25rem; box-shadow: 0 0 25px rgba(139, 92, 246, 0.4);">
+        <img id="qr-code-img" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://autonav.ai/track/TS09EA1234" alt="Vehicle QR Code" style="width: 100%; height: 100%;">
+      </div>
+
+      <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: 10px; font-family: var(--font-mono); font-size: 0.85rem; text-align: left;">
+        <div>TAG REG: <strong id="qr-modal-plate" style="color: var(--accent-cyan);">TS09EA1234</strong></div>
+        <div>GPS SENSOR: <span style="color: var(--accent-emerald);">ACTIVE (ESP32)</span></div>
+        <div>MAINTENANCE VERIFIED: <span style="color: var(--accent-emerald);">PASS</span></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: REMOTE ENGINE LOCK ================= -->
+  <div class="modal-overlay" id="modal-engine-lock">
+    <div class="glass-card modal-content">
+      <button class="modal-close-btn" id="close-lock-modal">&times;</button>
+      
+      <div style="text-align: center;">
+        <i class="fa-solid fa-key" style="font-size: 3rem; color: var(--accent-amber); margin-bottom: 1rem;"></i>
+        <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;">Remote Vehicle Immobilizer</h2>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">
+          Send encrypted relay signal to vehicle <strong id="lock-modal-plate">TS09EA1234</strong> ECU.
+        </p>
+
+        <div style="background: rgba(255,255,255,0.04); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; text-align: left;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">CURRENT IGNITION STATUS:</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-emerald);" id="modal-lock-status">ENGINE UNLOCKED (OPERATIONAL)</div>
+        </div>
+
+        <button class="sos-btn" id="btn-toggle-engine-lock" style="width: 100%; justify-content: center; background: linear-gradient(135deg, var(--accent-amber), #d97706); box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);">
+          <i class="fa-solid fa-power-off"></i> Confirm Engine Immobilizer Relay Signal
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: EMERGENCY SOS ================= -->
+  <div class="modal-overlay" id="modal-sos">
+    <div class="glass-card modal-content" style="border-color: var(--accent-rose);">
+      <button class="modal-close-btn" id="close-sos-modal">&times;</button>
+      
+      <div style="text-align: center;">
+        <i class="fa-solid fa-bell" style="font-size: 3.5rem; color: var(--accent-rose); margin-bottom: 1rem; animation: pulse-ring 1s infinite;"></i>
+        <h2 style="font-size: 1.5rem; color: var(--accent-rose); margin-bottom: 0.5rem;">EMERGENCY SOS ALERT TRIGGERED</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+          GPS coordinates, telemetry, and emergency dispatch sent for <strong id="sos-modal-plate">TS09EA1234</strong>.
+        </p>
+
+        <div style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; font-family: var(--font-mono); font-size: 0.85rem; text-align: left;">
+          <div>LATITUDE: 17.44350 N (Telangana)</div>
+          <div>LONGITUDE: 78.37720 E</div>
+          <div>ACCIDENT IMPACT: None (Manual SOS)</div>
+        </div>
+
+        <button class="chip active" id="btn-cancel-sos" style="width: 100%; justify-content: center; padding: 0.75rem; background: rgba(255,255,255,0.1);">
+          Dismiss Emergency Alert Signal
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Leaflet JS for Maps -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Chart.js for Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
