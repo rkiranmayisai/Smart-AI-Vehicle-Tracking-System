@@ -171,7 +171,7 @@
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.85rem;">
-              <div><span style="color: var(--text-muted);">OWNER:</span> <br><strong id="card-owner-name">Reddy Kiranmayi</strong></div>
+              <div><span style="color: var(--text-muted);">OWNER:</span> <br><strong id="card-owner-name">Telangana Fleet Operations</strong></div>
               <div><span style="color: var(--text-muted);">DRIVER:</span> <br><strong id="card-driver-name">Rajesh Kumar</strong></div>
               <div><span style="color: var(--text-muted);">GPS DEVICE ID:</span> <br><strong id="card-gps-id" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-indigo);">ESP32_TELANGANA_01</strong></div>
               <div><span style="color: var(--text-muted);">VEHICLE TYPE:</span> <br><strong id="card-veh-type">Electric Sedan</strong></div>
@@ -264,7 +264,7 @@
               <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">MATCH FOUND IN REGISTRY</div>
               <div style="font-size: 1.6rem; font-weight: 800; color: var(--accent-emerald); font-family: var(--font-mono); margin: 0.25rem 0;" id="anpr-match-plate">TS09EA1234</div>
               <div style="font-size: 0.85rem; color: var(--text-secondary);" id="anpr-match-desc">
-                Owner: <strong>Reddy Kiranmayi</strong> | Type: <strong>Electric Sedan</strong><br>
+                Owner: <strong>Telangana Fleet Operations</strong> | Type: <strong>Electric Sedan</strong><br>
                 GPS Device ID: <strong>ESP32_TELANGANA_01</strong>
               </div>
             </div>
@@ -584,8 +584,9 @@
       <h2 style="font-size: 1.3rem; margin-bottom: 0.25rem;">Encrypted Fleet QR Tag</h2>
       <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 1.25rem;">Scan with any mobile camera to view live vehicle health & license verification.</p>
 
-      <div style="background: #ffffff; padding: 1.25rem; border-radius: 16px; width: 200px; margin: 0 auto 1.25rem; box-shadow: 0 0 25px rgba(139, 92, 246, 0.4);">
-        <img id="qr-code-img" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://autonav.ai/track/TS09EA1234" alt="Vehicle QR Code" style="width: 100%; height: 100%;">
+      <div id="qr-wrapper" style="background: #ffffff; padding: 1rem; border-radius: 16px; width: 210px; height: 210px; margin: 0 auto 1.25rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 25px rgba(139, 92, 246, 0.4);">
+        <canvas id="qr-canvas" width="190" height="190"></canvas>
+        <img id="qr-fallback-img" alt="Vehicle QR Code" style="display: none; width: 190px; height: 190px;">
       </div>
 
       <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: 10px; font-family: var(--font-mono); font-size: 0.85rem; text-align: left;">
@@ -653,6 +654,9 @@
   
   <!-- Chart.js for Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- QRious JS for Crisp Canvas QR Generation -->
+  <script src="qrious.min.js"></script>
 
   <!-- Application Logic -->
   <script src="app.js"></script>

@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const VEHICLE_DATABASE = {
     'TS09EA1234': {
       plate: 'TS09EA1234',
-      owner: 'Reddy Kiranmayi',
+      owner: 'Telangana Fleet Operations',
       driver: 'Rajesh Kumar',
       type: 'Electric Sedan (Tesla Model 3)',
       gpsId: 'ESP32_TELANGANA_01',
@@ -326,19 +326,66 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // ================= 7. QR CODE FLEET MODAL =================
+  // ================= 7. QR CODE FLEET MODAL (LOCAL GENERATOR) =================
+  // ================= 7. QR CODE FLEET MODAL (FAIL-PROOF GENERATOR) =================
   const btnShowQr = document.getElementById('btn-show-qr');
   const qrModal = document.getElementById('modal-qr-code');
   const closeQrModal = document.getElementById('close-qr-modal');
-  const qrCodeImg = document.getElementById('qr-code-img');
   const qrModalPlate = document.getElementById('qr-modal-plate');
+  const qrCanvas = document.getElementById('qr-canvas');
+  const qrFallbackImg = document.getElementById('qr-fallback-img');
 
-  btnShowQr.addEventListener('click', () => {
-    qrModalPlate.textContent = activePlate;
-    qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://autonav.ai/track/${activePlate}`;
-    qrModal.classList.add('active');
-  });
-  closeQrModal.addEventListener('click', () => qrModal.classList.remove('active'));
+  function openAndRenderQR() {
+    const veh = VEHICLE_DATABASE[activePlate] || activeVehicle;
+    const plate = veh ? veh.plate : activePlate;
+    
+    if (qrModalPlate) qrModalPlate.textContent = plate;
+
+    const qrData = `VEHICLE PASS: ${plate} | OWNER: ${veh ? veh.owner : 'Telangana Fleet Operations'} | DRIVER: ${veh ? veh.driver : 'Rajesh Kumar'} | GPS: ${veh ? veh.gpsId : 'ESP32_TELANGANA_01'} | STATUS: VERIFIED`;
+
+    let canvasOk = false;
+    if (typeof QRious !== 'undefined' && qrCanvas) {
+      try {
+        new QRious({
+          element: qrCanvas,
+          value: qrData,
+          size: 190,
+          background: '#ffffff',
+          foreground: '#0b0f19',
+          level: 'L'
+        });
+        qrCanvas.style.display = 'block';
+        if (qrFallbackImg) qrFallbackImg.style.display = 'none';
+        canvasOk = true;
+      } catch (e) {
+        console.warn('QRious render failed:', e);
+      }
+    }
+
+    if (!canvasOk && qrFallbackImg) {
+      if (qrCanvas) qrCanvas.style.display = 'none';
+      qrFallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+      qrFallbackImg.style.display = 'block';
+    }
+
+    if (qrModal) qrModal.classList.add('active');
+  }
+
+  if (btnShowQr) {
+    btnShowQr.addEventListener('click', openAndRenderQR);
+  }
+
+  if (closeQrModal) {
+    closeQrModal.addEventListener('click', () => {
+      if (qrModal) qrModal.classList.remove('active');
+    });
+  }
+
+  if (qrModal) {
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.remove('active');
+    });
+  }
 
   // ================= 8. REAL-TIME TELEMETRY STREAM LOGS =================
   const logStreamEl = document.getElementById('telemetry-log-stream');
